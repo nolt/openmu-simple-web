@@ -110,6 +110,8 @@ return [
     'ACCOUNT_ONLINE' => 'Najpierw wyloguj się z gry.',
     'OFFLINE_LEVELING' => 'Najpierw wyłącz levelowanie offline.',
     'PASSWORD_CHANGE_SUCCESS' => 'Hasło zostało zmienione!',
+    'ACCOUNT_LOCKED' => 'Zbyt wiele błędnych haseł dla tego konta. Spróbuj ponownie za {minutes} min.',
+    'GAME_SERVER_UNAVAILABLE' => 'Serwer gry chwilowo nie odpowiada. Spróbuj później.',
     'RATE_LIMIT_RANKING' => 'Zbyt wiele zapytań. Spróbuj ponownie później.',
     'RATE_LIMIT' => 'Zbyt wiele prób. Spróbuj ponownie później.',
     'DATABASE_ERROR' => 'Błąd bazy danych. Spróbuj ponownie później.',

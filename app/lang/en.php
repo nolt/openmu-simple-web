@@ -110,6 +110,8 @@ return [
     'ACCOUNT_ONLINE' => 'Log out of the game first.',
     'OFFLINE_LEVELING' => 'Stop the offline leveling first.',
     'PASSWORD_CHANGE_SUCCESS' => 'Password changed successfully!',
+    'ACCOUNT_LOCKED' => 'Too many wrong passwords for this account. Try again in {minutes} min.',
+    'GAME_SERVER_UNAVAILABLE' => 'The game server is not available right now. Try again later.',
     'RATE_LIMIT_RANKING' => 'Too many requests. Try again later.',
     'RATE_LIMIT' => 'Too many attempts. Try again later.',
     'DATABASE_ERROR' => 'Database error. Please try again later.',
