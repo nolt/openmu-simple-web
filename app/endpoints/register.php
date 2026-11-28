@@ -28,7 +28,7 @@ return static function (): never {
     $password = Http::post('password');
     $email = trim(Http::post('email'));
 
-    if (!preg_match('/^[a-zA-Z0-9]{3,10}$/', $username)) {
+    if (!preg_match('/^[a-zA-Z0-9]{3,10}$/D', $username)) {
         Http::error(400, 'INVALID_USERNAME', 'Invalid username format.');
     }
 
@@ -38,7 +38,7 @@ return static function (): never {
     }
 
     // The game client sends the password as single-byte characters; any other one could never log in.
-    if (!preg_match('/^[\x20-\x7E]+$/', $password)) {
+    if (!preg_match('/^[\x20-\x7E]+$/D', $password)) {
         Http::error(400, 'INVALID_PASSWORD_CHARS', 'The password contains characters the game does not accept.');
     }
 

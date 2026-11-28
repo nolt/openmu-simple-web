@@ -82,6 +82,11 @@ final class RateLimiter
     private static function key(string $bucket, string $ip): string
     {
         $binary = @inet_pton($ip);
+        // "::ffff:a.b.c.d" (written by dual-stack proxies) is an IPv4 visitor, not one shared /64.
+        if ($binary !== false && strlen($binary) === 16 && str_starts_with($binary, str_repeat("\0", 10) . "\xff\xff")) {
+            return $bucket . '|' . inet_ntop(substr($binary, 12));
+        }
+
         if ($binary !== false && strlen($binary) === 16) {
             $ip = inet_ntop(substr($binary, 0, 8) . str_repeat("\0", 8)) . '/64';
         }

@@ -32,14 +32,14 @@ return static function (): never {
         Http::error(400, 'INVALID_PASSWORD_LENGTH', 'Password must be 8-16 characters long.');
     }
 
-    if (!preg_match('/^[\x20-\x7E]+$/', $newPassword)) {
+    if (!preg_match('/^[\x20-\x7E]+$/D', $newPassword)) {
         Http::error(400, 'INVALID_PASSWORD_CHARS', 'The password contains characters the game does not accept.');
     }
 
     // Logins and passwords the game can't have are wrong anyway; no need to ask the server.
     // A name of dots only ("." or "..") would change the path of the API call.
-    if (!preg_match('/^[\x21-\x7E]{1,10}$/', $username) || trim($username, '.') === ''
-        || !preg_match('/^[\x20-\x7E]{1,20}$/', $oldPassword)) {
+    if (!preg_match('/^[\x21-\x7E]{1,10}$/D', $username) || trim($username, '.') === ''
+        || !preg_match('/^[\x20-\x7E]{1,20}$/D', $oldPassword)) {
         Http::error(401, 'INVALID_OLD_PASSWORD', 'Incorrect login or current password.');
     }
 

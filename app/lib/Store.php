@@ -59,10 +59,14 @@ final class Store
             flock($handle, LOCK_EX);
             $current = json_decode((string)stream_get_contents($handle), true);
             $new = $change(is_array($current) ? $current : null);
-            ftruncate($handle, 0);
-            rewind($handle);
-            fwrite($handle, json_encode($new, JSON_THROW_ON_ERROR));
-            fflush($handle);
+            $json = json_encode($new, JSON_THROW_ON_ERROR);
+            // On a full tmpfs the file can still be opened (it needs only an inode), but not written;
+            // the failed write must not count as stored, or every limit would start from zero.
+            if (!ftruncate($handle, 0) || !rewind($handle) || @fwrite($handle, $json) !== strlen($json) || !fflush($handle)) {
+                error_log('[store] cannot write ' . $space . ' records - is CACHE_DIR full?');
+                return null;
+            }
+
             return $new;
         } finally {
             flock($handle, LOCK_UN);

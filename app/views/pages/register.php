@@ -4,7 +4,7 @@ $page = ['title' => 'Registration', 'scripts' => ['/js/register.js'],
     'footerNav' => [['/', 'navHome', 'Home'], ['/changepass', 'navChangePass', 'Change Password']]];
 ?>
 <h2><?= t('title') ?></h2>
-<form id="regForm">
+<form id="regForm" method="post" action="/api/register">
     <div class="form-group">
         <label><?= t('login') ?></label>
         <input type="text" name="username" required minlength="3" maxlength="10" pattern="[a-zA-Z0-9]{3,10}"

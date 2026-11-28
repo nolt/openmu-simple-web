@@ -26,7 +26,7 @@ function updateCountdowns() {
 // Takes the event list of a fresh copy of the page; on a failure the current list stays.
 async function reloadEvents() {
     try {
-        const response = await fetch(location.pathname, { headers: { 'Accept': 'text/html' } });
+        const response = await fetch(location.pathname + location.search, { headers: { 'Accept': 'text/html' } });
         if (!response.ok) return;
         const fresh = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('eventsContainer');
         if (fresh) document.getElementById('eventsContainer').replaceWith(fresh);

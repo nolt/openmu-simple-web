@@ -41,7 +41,9 @@ if (isset($page['footerNav'])) {
 }
 
 // Link of the switch: the same page (with its other query values, e.g. the armory's name) in another language.
-$query = array_filter($_GET, 'is_string');
+// Anything named like a password is left out, so it can't end up in a link (and in logs or the Referer).
+$query = array_filter($_GET, static fn ($value, $name): bool => is_string($value) && stripos((string)$name, 'pass') === false,
+    ARRAY_FILTER_USE_BOTH);
 $switchLink = static fn (string $code): string => '?' . http_build_query(['lang' => $code] + $query);
 
 // JSON_HEX_* keep a "</script>" or a quote in a text from ending the block early.

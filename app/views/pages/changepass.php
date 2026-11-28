@@ -4,7 +4,7 @@ $page = ['title' => 'Change Password', 'scripts' => ['/js/changepass.js'],
     'footerNav' => [['/', 'navHome', 'Home']]];
 ?>
 <h2><?= t('titleChange') ?></h2>
-<form id="changePassForm">
+<form id="changePassForm" method="post" action="/api/change-password">
     <div class="form-group">
         <label><?= t('login') ?></label>
         <input type="text" name="username" required maxlength="10" placeholder="<?= e(strip_tags(t('placeholderLogin'))) ?>">

@@ -36,7 +36,7 @@ final class Lang
     {
         $site = Config::site();
         return array_values(array_filter((array)($site['languages'] ?? ['en']),
-            static fn ($code): bool => is_string($code) && preg_match('/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/', $code) === 1
+            static fn ($code): bool => is_string($code) && preg_match('/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/D', $code) === 1
                 && is_file(self::file($code))));
     }
 

@@ -18,8 +18,15 @@ foreach (['Config', 'Http', 'ClientIp', 'Store', 'RateLimiter', 'OpenMuApi', 'Ga
 require __DIR__ . '/lib/helpers.php';
 
 // Times are shown in the server time zone, given by the TZ variable of the container (TIMEZ in .env).
+// Any name PHP knows counts, also old aliases like Europe/Kiev; an unknown one falls back to UTC.
 $zone = Config::env('TZ', 'UTC');
-date_default_timezone_set(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC');
+try {
+    new \DateTimeZone($zone);
+} catch (\Exception) {
+    $zone = 'UTC';
+}
+
+date_default_timezone_set($zone);
 
 // Old cache and limit records are removed now and then, instead of by a separate job.
 // The longest window is the 24 hours of the registration limit.
@@ -39,13 +46,16 @@ if ($isRead) {
     // Every view in views/pages/ is a page: "/" is index.php, "/stats" is stats.php, and so on.
     // A new page is just a new file there (plus a link in the "nav" setting).
     $view = $path === '/' ? 'index' : substr($path, 1);
-    if (preg_match('/^[a-z][a-z0-9-]*$/', $view) && $path !== '/index' && is_file(__DIR__ . '/views/pages/' . $view . '.php')) {
+    if (preg_match('/^[a-z][a-z0-9-]*$/D', $view) && $path !== '/index' && is_file(__DIR__ . '/views/pages/' . $view . '.php')) {
         $page = [];
         $route = $path;
         ob_start();
         require __DIR__ . '/views/pages/' . $view . '.php';
         $body = ob_get_clean();
         header('Content-Type: text/html; charset=utf-8');
+        // The page holds live data and depends on the language cookie; a cache in between must ask again.
+        header('Cache-Control: no-cache');
+        header('Vary: Cookie');
         require __DIR__ . '/views/layout.php';
         exit;
     }

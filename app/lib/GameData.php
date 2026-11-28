@@ -97,7 +97,7 @@ final class GameData
         // Character names are at most 10 printable ASCII characters; anything else can't exist.
         // A name of dots only ("." or "..") would change the path of the API call.
         $name = trim($name);
-        if (!preg_match('/^[\x21-\x7E]{1,10}$/', $name) || trim($name, '.') === '') {
+        if (!preg_match('/^[\x21-\x7E]{1,10}$/D', $name) || trim($name, '.') === '') {
             return false;
         }
 
