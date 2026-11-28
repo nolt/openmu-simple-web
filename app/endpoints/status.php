@@ -1,29 +1,18 @@
 <?php
 /**
- * GET /api/public/server-status -> {"online": bool}
- * GET /api/public/online-players -> {"playerCount": int|null}
+ * GET /api/public/server-status and GET /api/public/online-players -> {"online": bool, "playerCount": int|null}
  *
- * Both come from one cached call of the API's /status (permission "Server status").
- * The server counts as online when at least one of its game servers is.
+ * Both paths give the same answer from one cached call of the API's /status (permission "Server
+ * status"), so the pages refresh the status and the player count with a single request.
+ * The two paths stay for scripts that already use them ("online" was the only field of the first,
+ * "playerCount" of the second).
  */
 
 declare(strict_types=1);
 
+use SimpleWeb\GameData;
 use SimpleWeb\Http;
-use SimpleWeb\OpenMuApi;
 
-/** @var string $statusField set by the front controller: "online" or "players" */
-
-$status = OpenMuApi::cachedGet('/status', 15);
-$servers = is_array($status) && is_array($status['servers'] ?? null) ? $status['servers'] : [];
-
-if ($statusField === 'online') {
-    $online = false;
-    foreach ($servers as $server) {
-        $online = $online || (is_array($server) && ($server['isOnline'] ?? false) === true);
-    }
-
-    Http::json(200, ['online' => $online]);
-}
-
-Http::json(200, ['playerCount' => is_array($status) && is_int($status['players'] ?? null) ? $status['players'] : null]);
+return static function (): never {
+    Http::json(200, GameData::status());
+};

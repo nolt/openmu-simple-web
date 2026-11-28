@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 namespace SimpleWeb;
 
-foreach (['Config', 'Http', 'ClientIp', 'Store', 'RateLimiter', 'OpenMuApi'] as $class) {
+foreach (['Config', 'Http', 'ClientIp', 'Store', 'RateLimiter', 'OpenMuApi', 'GameData'] as $class) {
     require __DIR__ . '/lib/' . $class . '.php';
 }
 
@@ -30,7 +30,9 @@ if ($path !== '/') {
     $path = rtrim($path, '/');
 }
 
-if ($method === 'GET' || $method === 'HEAD') {
+$isRead = $method === 'GET' || $method === 'HEAD';
+
+if ($isRead) {
     // Every view in views/pages/ is a page: "/" is index.php, "/stats" is stats.php, and so on.
     // A new page is just a new file there (plus a link in the "nav" setting).
     $view = $path === '/' ? 'index' : substr($path, 1);
@@ -44,42 +46,25 @@ if ($method === 'GET' || $method === 'HEAD') {
         require __DIR__ . '/views/layout.php';
         exit;
     }
+}
 
-    switch ($path) {
-        case '/content.js':
-            require __DIR__ . '/endpoints/content.php';
-            exit;
-        case '/api/public/server-status':
-            $statusField = 'online';
-            require __DIR__ . '/endpoints/status.php';
-            exit;
-        case '/api/public/online-players':
-            $statusField = 'players';
-            require __DIR__ . '/endpoints/status.php';
-            exit;
-        case '/api/public/ranking':
-            require __DIR__ . '/endpoints/ranking.php';
-            exit;
-        case '/api/public/events':
-            require __DIR__ . '/endpoints/events.php';
-            exit;
-    }
+// The site's own endpoints: [read request (GET/HEAD) or POST, path pattern, file in endpoints/].
+// Each file returns a function; the parts of the path in brackets are passed to it, URL-decoded.
+$routes = [
+    [true, '#^/content\.js$#', 'content'],
+    [true, '#^/api/public/(?:server-status|online-players)$#', 'status'],
+    [true, '#^/api/public/ranking$#', 'ranking'],
+    [true, '#^/api/public/events$#', 'events'],
+    [true, '#^/api/public/armory/([^/]+)$#', 'armory'],
+    [false, '#^/api/register$#', 'register'],
+    [false, '#^/api/change-password$#', 'password'],
+];
 
-    if (preg_match('#^/api/public/armory/([^/]+)$#', $path, $match)) {
-        $characterName = rawurldecode($match[1]);
-        require __DIR__ . '/endpoints/armory.php';
+foreach ($routes as [$read, $pattern, $file]) {
+    if (($read ? $isRead : $method === 'POST') && preg_match($pattern, $path, $match)) {
+        (require __DIR__ . '/endpoints/' . $file . '.php')(...array_map('rawurldecode', array_slice($match, 1)));
         exit;
     }
-}
-
-if ($method === 'POST' && $path === '/api/register') {
-    require __DIR__ . '/endpoints/register.php';
-    exit;
-}
-
-if ($method === 'POST' && $path === '/api/change-password') {
-    require __DIR__ . '/endpoints/password.php';
-    exit;
 }
 
 if (str_starts_with($path, '/api/')) {

@@ -17,55 +17,57 @@ use SimpleWeb\Http;
 use SimpleWeb\OpenMuApi;
 use SimpleWeb\RateLimiter;
 
-Http::requireAjax();
-if (!RateLimiter::hit('password', ClientIp::get(), 5, 900)) {
-    Http::error(429, 'RATE_LIMIT_PASSWORD', 'Too many attempts. Try again in 15 minutes.');
-}
-
-$username = trim(Http::post('username'));
-$oldPassword = Http::post('oldPassword');
-$newPassword = Http::post('newPassword');
-
-$length = strlen($newPassword);
-if ($length < 8 || $length > 16) {
-    Http::error(400, 'INVALID_PASSWORD_LENGTH', 'Password must be 8-16 characters long.');
-}
-
-if (!preg_match('/^[\x20-\x7E]+$/', $newPassword)) {
-    Http::error(400, 'INVALID_PASSWORD_CHARS', 'The password contains characters the game does not accept.');
-}
-
-// Logins and passwords the game can't have are wrong anyway; no need to ask the server.
-// A name of dots only ("." or "..") would change the path of the API call.
-if (!preg_match('/^[\x21-\x7E]{1,10}$/', $username) || trim($username, '.') === ''
-    || !preg_match('/^[\x20-\x7E]{1,20}$/', $oldPassword)) {
-    Http::error(401, 'INVALID_OLD_PASSWORD', 'Incorrect login or current password.');
-}
-
-$result = OpenMuApi::request('PUT', '/accounts/' . rawurlencode($username) . '/password', [
-    'currentPassword' => $oldPassword,
-    'newPassword' => $newPassword,
-]);
-$status = is_array($result['data']) ? (string)($result['data']['status'] ?? '') : '';
-switch ($result['status']) {
-    case 200:
-    case 204:
-        Http::error(200, 'PASSWORD_CHANGE_SUCCESS', 'Password changed successfully!');
-    case 401:
-        // Only a refused password carries a status; a 401 without one means the site's key was refused.
-        if ($status === 'Failed') {
-            Http::error(401, 'INVALID_OLD_PASSWORD', 'Incorrect login or current password.');
-        }
-
-        OpenMuApi::log('password change failed: the API key was refused');
-        Http::error(500, 'SERVER_ERROR', 'An unexpected server error occurred.');
-    case 409:
-        $status === 'OfflineLeveling'
-            ? Http::error(409, 'OFFLINE_LEVELING', 'Stop the offline leveling first.')
-            : Http::error(409, 'ACCOUNT_ONLINE', 'Log out of the game first.');
-    case 429:
+return static function (): never {
+    Http::requireAjax();
+    if (!RateLimiter::hit('password', ClientIp::get(), 5, 900)) {
         Http::error(429, 'RATE_LIMIT_PASSWORD', 'Too many attempts. Try again in 15 minutes.');
-    default:
-        OpenMuApi::log('password change failed: HTTP ' . $result['status'] . ' ' . $status);
-        Http::error(500, 'SERVER_ERROR', 'An unexpected server error occurred.');
-}
+    }
+
+    $username = trim(Http::post('username'));
+    $oldPassword = Http::post('oldPassword');
+    $newPassword = Http::post('newPassword');
+
+    $length = strlen($newPassword);
+    if ($length < 8 || $length > 16) {
+        Http::error(400, 'INVALID_PASSWORD_LENGTH', 'Password must be 8-16 characters long.');
+    }
+
+    if (!preg_match('/^[\x20-\x7E]+$/', $newPassword)) {
+        Http::error(400, 'INVALID_PASSWORD_CHARS', 'The password contains characters the game does not accept.');
+    }
+
+    // Logins and passwords the game can't have are wrong anyway; no need to ask the server.
+    // A name of dots only ("." or "..") would change the path of the API call.
+    if (!preg_match('/^[\x21-\x7E]{1,10}$/', $username) || trim($username, '.') === ''
+        || !preg_match('/^[\x20-\x7E]{1,20}$/', $oldPassword)) {
+        Http::error(401, 'INVALID_OLD_PASSWORD', 'Incorrect login or current password.');
+    }
+
+    $result = OpenMuApi::request('PUT', '/accounts/' . rawurlencode($username) . '/password', [
+        'currentPassword' => $oldPassword,
+        'newPassword' => $newPassword,
+    ]);
+    $status = is_array($result['data']) ? (string)($result['data']['status'] ?? '') : '';
+    switch ($result['status']) {
+        case 200:
+        case 204:
+            Http::error(200, 'PASSWORD_CHANGE_SUCCESS', 'Password changed successfully!');
+        case 401:
+            // Only a refused password carries a status; a 401 without one means the site's key was refused.
+            if ($status === 'Failed') {
+                Http::error(401, 'INVALID_OLD_PASSWORD', 'Incorrect login or current password.');
+            }
+
+            OpenMuApi::log('password change failed: the API key was refused');
+            Http::error(500, 'SERVER_ERROR', 'An unexpected server error occurred.');
+        case 409:
+            $status === 'OfflineLeveling'
+                ? Http::error(409, 'OFFLINE_LEVELING', 'Stop the offline leveling first.')
+                : Http::error(409, 'ACCOUNT_ONLINE', 'Log out of the game first.');
+        case 429:
+            Http::error(429, 'RATE_LIMIT_PASSWORD', 'Too many attempts. Try again in 15 minutes.');
+        default:
+            OpenMuApi::log('password change failed: HTTP ' . $result['status'] . ' ' . $status);
+            Http::error(500, 'SERVER_ERROR', 'An unexpected server error occurred.');
+    }
+};
