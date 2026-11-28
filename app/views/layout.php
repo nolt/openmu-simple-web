@@ -1,33 +1,26 @@
 <?php
 /**
- * Shared layout of every page: head with the language and content scripts, the language switch,
- * the page body, the footer navigation and the page's own scripts.
+ * Shared layout of every page: head, the language switch, the page body, the footer navigation and
+ * the page's own scripts.
  *
  * Expects from the front controller:
  *   $page   page settings set by the page view (title, bodyClass, containerClass, active, styles,
  *           scripts, bodyEnd, footerNav)
  *   $body   the rendered page body
  *   $route  the path of the page, e.g. "/stats"
+ *
+ * The texts of the current language are also put into the page as JSON (#site-texts) for the
+ * scripts (window.t() in /js/site.js), e.g. the answers of the forms.
  */
 
 declare(strict_types=1);
 
 use SimpleWeb\Config;
+use SimpleWeb\Lang;
 
 $site = Config::site();
-$e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-// Link of a file in wwwroot/ with its file time, so browsers load a changed file after an update
-// instead of an old copy from their cache (nginx lets them keep versioned links for good).
-$asset = static function (string $path): string {
-    $time = @filemtime(dirname(__DIR__, 2) . '/wwwroot' . $path);
-    return $time === false ? $path : $path . '?v=' . $time;
-};
-
-// Only plain language codes become script names (e.g. "pl", "pt-BR").
-$languages = array_values(array_filter((array)($site['languages'] ?? ['en']),
-    static fn ($code): bool => is_string($code) && preg_match('/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/', $code) === 1));
-$defaultLanguage = in_array($site['defaultLanguage'] ?? '', $languages, true) ? $site['defaultLanguage'] : ($languages[0] ?? 'en');
+$language = Lang::current();
+$languages = Lang::available();
 
 // Tab title: the one set for this page in the config, else "<siteName> - <page title>".
 $siteName = (string)($site['siteName'] ?? 'OpenMU');
@@ -46,29 +39,36 @@ if (isset($page['footerNav'])) {
     // The home page doubles as the account hub: account links first, then the game pages.
     array_unshift($nav, ['/register', 'navRegister', 'Register Account'], ['/changepass', 'navChangePass', 'Change Password']);
 }
+
+// Link of the switch: the same page (with its other query values, e.g. the armory's name) in another language.
+$query = array_filter($_GET, 'is_string');
+$switchLink = static fn (string $code): string => '?' . http_build_query(['lang' => $code] + $query);
+
+// JSON_HEX_* keep a "</script>" or a quote in a text from ending the block early.
+$textsJson = json_encode(Lang::all(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG
+    | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
 ?>
 <!DOCTYPE html>
-<html lang="<?= $e($defaultLanguage) ?>">
+<html lang="<?= e($language) ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $e($title) ?></title>
-    <link rel="stylesheet" href="<?= $e($asset('/style.css')) ?>">
-<?php foreach ($languages as $language): ?>
-    <script src="<?= $e($asset('/' . $language . '.js')) ?>"></script>
-<?php endforeach; ?>
-    <script src="/content.js"></script>
-    <script src="<?= $e($asset('/lang.js')) ?>" data-default="<?= $e($defaultLanguage) ?>"></script>
+    <title><?= e($title) ?></title>
+    <link rel="stylesheet" href="<?= e(asset('/style.css')) ?>">
 <?php foreach ($page['styles'] ?? [] as $style): ?>
-    <link rel="stylesheet" href="<?= $e($asset($style)) ?>">
+    <link rel="stylesheet" href="<?= e(asset($style)) ?>">
 <?php endforeach; ?>
 </head>
 
-<body class="<?= $e($page['bodyClass'] ?? '') ?>">
-    <div class="container <?= $e($page['containerClass'] ?? '') ?>">
+<body class="<?= e($page['bodyClass'] ?? '') ?>">
+    <div class="container <?= e($page['containerClass'] ?? '') ?>">
 <?php if (count($languages) > 1): // A single language needs no switch. ?>
-        <div class="lang-switch" id="lang-switch"></div>
+        <div class="lang-switch" id="lang-switch">
+<?php foreach ($languages as $i => $code): ?>
+            <?= $i > 0 ? '| ' : '' ?><a href="<?= e($switchLink($code)) ?>" hreflang="<?= e($code) ?>"><span<?= $code === $language ? ' class="active"' : '' ?>><?= e(strtoupper($code)) ?></span></a>
+<?php endforeach; ?>
+        </div>
 <?php endif; ?>
 
 <?= $body ?>
@@ -76,7 +76,7 @@ if (isset($page['footerNav'])) {
         <div class="footer-nav">
 <?php foreach ($nav as [$href, $key, $label]): ?>
 <?php if ($href !== $active): ?>
-            <a href="<?= $e((string)$href) ?>" class="nav-link"><span data-i18n="<?= $e((string)$key) ?>"><?= $e((string)$label) ?></span></a>
+            <a href="<?= e($href) ?>" class="nav-link"><span><?= Lang::text((string)$key) === (string)$key ? e($label) : t((string)$key) ?></span></a>
 <?php endif; ?>
 <?php endforeach; ?>
         </div>
@@ -91,8 +91,10 @@ if (isset($page['footerNav'])) {
       // position:fixed overlays like the armory item tooltip, which must follow the viewport. ?>
 <?= $page['bodyEnd'] ?? '' ?>
 
+    <script type="application/json" id="site-texts"><?= $textsJson ?></script>
+    <script src="<?= e(asset('/js/site.js')) ?>"></script>
 <?php foreach ($page['scripts'] ?? [] as $script): ?>
-    <script src="<?= $e($asset($script)) ?>"></script>
+    <script src="<?= e(asset($script)) ?>"></script>
 <?php endforeach; ?>
 </body>
 

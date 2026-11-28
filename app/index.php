@@ -2,17 +2,20 @@
 /**
  * Front controller: every request nginx doesn't find as a file in wwwroot/ ends up here.
  *
- * Routes the pages (rendered with views/layout.php), /content.js and the JSON endpoints the page
- * scripts call; the endpoints get their data from the OpenMU website API (lib/OpenMuApi.php).
+ * Routes the pages (views/pages/, rendered on the server with views/layout.php in the visitor's
+ * language) and the JSON endpoints (endpoints/); both get the game data from lib/GameData.php,
+ * which reads the OpenMU website API (lib/OpenMuApi.php).
  */
 
 declare(strict_types=1);
 
 namespace SimpleWeb;
 
-foreach (['Config', 'Http', 'ClientIp', 'Store', 'RateLimiter', 'OpenMuApi', 'GameData'] as $class) {
+foreach (['Config', 'Http', 'ClientIp', 'Store', 'RateLimiter', 'OpenMuApi', 'GameData', 'Lang'] as $class) {
     require __DIR__ . '/lib/' . $class . '.php';
 }
+
+require __DIR__ . '/lib/helpers.php';
 
 // Times are shown in the server time zone, given by the TZ variable of the container (TIMEZ in .env).
 $zone = Config::env('TZ', 'UTC');
@@ -51,7 +54,6 @@ if ($isRead) {
 // The site's own endpoints: [read request (GET/HEAD) or POST, path pattern, file in endpoints/].
 // Each file returns a function; the parts of the path in brackets are passed to it, URL-decoded.
 $routes = [
-    [true, '#^/content\.js$#', 'content'],
     [true, '#^/api/public/(?:server-status|online-players)$#', 'status'],
     [true, '#^/api/public/ranking$#', 'ranking'],
     [true, '#^/api/public/events$#', 'events'],

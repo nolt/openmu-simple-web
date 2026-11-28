@@ -3,23 +3,23 @@
 $page = ['title' => 'Change Password', 'scripts' => ['/js/changepass.js'],
     'footerNav' => [['/', 'navHome', 'Home']]];
 ?>
-<h2 data-i18n="titleChange">Change Password</h2>
+<h2><?= t('titleChange') ?></h2>
 <form id="changePassForm">
     <div class="form-group">
-        <label data-i18n="login">Login</label>
-        <input type="text" name="username" required maxlength="10" data-i18n-placeholder="placeholderLogin">
+        <label><?= t('login') ?></label>
+        <input type="text" name="username" required maxlength="10" placeholder="<?= e(strip_tags(t('placeholderLogin'))) ?>">
     </div>
     <div class="form-group">
-        <label data-i18n="oldPass">Current Password</label>
-        <input type="password" name="oldPassword" required maxlength="20" data-i18n-placeholder="placeholderPass">
+        <label><?= t('oldPass') ?></label>
+        <input type="password" name="oldPassword" required maxlength="20" placeholder="<?= e(strip_tags(t('placeholderPass'))) ?>">
     </div>
     <div class="form-group">
-        <label data-i18n="newPass">New Password</label>
+        <label><?= t('newPass') ?></label>
         <input type="password" name="newPassword" required minlength="8" maxlength="16"
-               data-i18n-placeholder="placeholderPass">
+               placeholder="<?= e(strip_tags(t('placeholderPass'))) ?>">
     </div>
     <button type="submit" id="submitBtn">
-        <span id="btnText" data-i18n="btnChange">Update Password</span>
+        <span id="btnText"><?= t('btnChange') ?></span>
         <div id="btnLoader" class="spinner-loader"></div>
     </button>
 </form>

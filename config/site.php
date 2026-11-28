@@ -15,12 +15,12 @@ return [
     // Name in the browser tab; the page titles are "<siteName> - <page title>".
     'siteName' => 'OpenMU',
 
-    // Languages of the site, in the order of the switch buttons. Each code needs wwwroot/<code>.js
-    // (copy wwwroot/template_lang.js). The default is used until the visitor picks another one.
+    // Languages of the site, in the order of the switch buttons. Each code needs app/lang/<code>.php
+    // (copy app/lang/en.php). The default is used until the visitor picks another one.
     'languages' => ['en', 'pl'],
     'defaultLanguage' => 'en',
 
-    // Links of the footer navigation: [path, translation key, text before the translation].
+    // Links of the footer navigation: [path, translation key, text when the key has no translation].
     // A page of its own is a view in app/views/pages/<name>.php plus a link here.
     'nav' => [
         ['/', 'navHome', 'Home'],

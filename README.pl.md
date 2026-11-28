@@ -25,9 +25,11 @@ Strona jest wielojęzyczna: angielski i polski.
 
 Dwa kontenery z oficjalnych obrazów, nic się nie buduje:
 
-- **nginx** serwuje pliki z `wwwroot/` (skrypty stron, style, obrazki), a resztę przekazuje do PHP,
-- **PHP-FPM** renderuje strony i odpowiada skryptom stron; dane bierze z website API OpenMU
-  (`/api/website/...`) z krótkim cache, więc odwiedzający nie obciążają serwera gry.
+- **nginx** serwuje pliki z `wwwroot/` (style, skrypty, obrazki), a resztę przekazuje do PHP,
+- **PHP-FPM** renderuje strony - od razu z danymi i w języku odwiedzającego, więc działają też bez
+  JavaScriptu - i odpowiada kilku skryptom (odświeżanie statusu, formularze, opisy przedmiotów); dane
+  bierze z website API OpenMU (`/api/website/...`) z krótkim cache, więc odwiedzający nie obciążają
+  serwera gry.
 
 Kod jest montowany z tego katalogu, więc aktualizacja to `git pull` - bez przebudowy i bez restartu.
 Twoje teksty i ustawienia leżą w `config/site.local.php`, którego aktualizacja nigdy nie rusza.
@@ -105,11 +107,13 @@ każdego języka) to również zaślepka `#` - wpisz tam zaproszenie na swój se
 
 ### Nawigacja, tytuły kart, własne strony
 
-- `nav` - linki w stopce: `[ścieżka, klucz tłumaczenia, tekst]`, w tej kolejności.
+- `nav` - linki w stopce: `[ścieżka, klucz tłumaczenia, tekst]`, w tej kolejności; tekst jest
+  pokazywany, gdy klucza nie ma w plikach językowych (np. link do własnej strony).
 - `pageTitles` - tytuły kart pojedynczych stron, np. `['/' => 'MyMU - Najlepszy serwer']`; strony
   bez wpisu mają tytuł „`siteName` - strona”.
-- Własna strona to widok w `app/views/pages/<nazwa>.php` (wzoruj się na istniejących) - jest dostępna
-  pod `/<nazwa>` - plus link w `nav`. Własne widoki trzymaj we własnym forku; aktualizacja ich nie
+- Własna strona to widok w `app/views/pages/<nazwa>.php` (wzoruj się na istniejących; `t('klucz')`
+  daje tekst z plików językowych, `e($wartość)` escapuje wartość) - jest dostępna pod `/<nazwa>` - plus
+  link w `nav`. Własne widoki trzymaj we własnym forku; aktualizacja ich nie
   usuwa, ale to część kodu, a nie configu.
 - Przy jednym języku w `languages` przełącznik języka jest ukryty.
 
@@ -145,14 +149,12 @@ serwera gry (panel administracyjny, konfiguracja systemu) - tę, w której zapis
 
 ## Dodawanie nowego języka
 
-1. **Utwórz plik tłumaczenia**
-   - Skopiuj `wwwroot/template_lang.js` (pusty szkielet ze wszystkimi kluczami) - albo przetłumaczony
-     już `wwwroot/en.js` - pod kodem swojego języka, np. `de.js` dla niemieckiego.
-   - Zmień klucz obiektu w linii 2 (`window.muTranslations.xx`) na swój kod, np. `.de`.
-   - Uzupełnij każdą wartość tłumaczeniem.
+1. **Utwórz plik tłumaczenia** - skopiuj `app/lang/en.php` pod kodem swojego języka, np.
+   `app/lang/de.php` dla niemieckiego, i przetłumacz wartości (to HTML: zostaw znaczniki typu `<b>`,
+   `<` pisz jako `&lt;`). Pominięty klucz pokaże tekst angielski.
 
 2. **Dodaj go do `languages`** w `config/site.local.php`, np. `'languages' => ['en', 'pl', 'de']`.
-   Każda strona wczytuje wymienione języki; przyciski przełącznika idą w tej kolejności.
+   Przyciski przełącznika idą w tej kolejności; kod bez pliku w `app/lang/` jest pomijany.
 
 3. **Teksty strony głównej (opcjonalnie)** - dodaj sekcję `de` w `content`. Bez niej strona główna
    używa tekstów języka domyślnego.
@@ -161,8 +163,9 @@ serwera gry (panel administracyjny, konfiguracja systemu) - tę, w której zapis
    `item-texts.de.js`, zmień `window.muItemTexts.pl` na `.de`, przetłumacz wartości (klucze to teksty
    angielskie) i dodaj plik do skryptów w `app/views/pages/armory.php`. Bez niego opisy zostają po angielsku.
 
-Etykieta przycisku to kod wielkimi literami (np. `DE`); ładniejszą dodasz w mapie `LABELS`
-w `wwwroot/lang.js`. Żeby strona startowała w innym języku, ustaw `defaultLanguage`.
+Etykieta przycisku to kod wielkimi literami (np. `DE`). Wybór odwiedzającego jest zapamiętany
+w ciasteczku `lang`; żeby strona startowała w innym języku, ustaw `defaultLanguage`. Własny plik
+językowy trzymaj we własnym forku, jak własną stronę - aktualizacja go nie usuwa.
 
 ## Aktualizacja
 
@@ -171,8 +174,14 @@ git pull
 ```
 
 To wszystko: nginx i PHP czytają pliki z tego katalogu, więc nowa wersja działa od razu.
-`docker compose up -d` uruchom tylko, gdy zmienił się `docker-compose.yaml` albo `.env`.
-Po aktualizacji odwiedzający mogą potrzebować jednorazowo odświeżyć stronę (Ctrl+F5), żeby dostać nowe skrypty.
+`docker compose up -d` uruchom tylko, gdy zmienił się `docker-compose.yaml` albo `.env`. Strony
+linkują style i skrypty z czasem pliku, więc odwiedzający dostają nowe bez ręcznego odświeżania.
+
+**Aktualizacja z wersji z tekstami w `wwwroot/<kod>.js`:** strony są teraz
+renderowane na serwerze, a teksty przeniesione do `app/lang/<kod>.php`. Uruchom raz
+`docker compose up -d` (kontener PHP czyta teraz też `wwwroot/`). Własne tłumaczenie przenieś do
+`app/lang/<kod>.php` (krok 1 wyżej); `config/site.local.php` zostaje bez zmian. Odwiedzający wybierają
+język jeszcze raz (był zapamiętany w przeglądarce, teraz w ciasteczku).
 
 ## Za reverse proxy (HAProxy, nginx…)
 
@@ -203,8 +212,8 @@ branchu `csharp` (tag `v1-csharp`). Żeby przejść na tę wersję:
 2. Zachowaj swoje teksty: stary `wwwroot/content.js` staje się `config/site.local.php` - przepisz do
    niego teksty powitania, dane serwera, `maxResets` i linki do pobrania (te same nazwy, składnia PHP).
 3. Zatrzymaj starą stronę: `docker compose down`, potem `git pull` (jeśli git odmówi z powodu
-   zmienionego `content.js`, najpierw `git stash` - stary plik zostanie w stashu). Upewnij się, że
-   `wwwroot/content.js` potem zniknął: plik w tym miejscu byłby serwowany zamiast twoich ustawień.
+   zmienionego `content.js`, najpierw `git stash` - stary plik zostanie w stashu); strona nie czyta
+   już `wwwroot/content.js`, więc pozostałą kopię można usunąć.
    Rozkładu eventów nie trzeba przepisywać - wypisze go `tools/events-timetable.sql`.
 4. Napisz nowy `.env` na podstawie `.env.example`: `OPENMU_API_URL`, `OPENMU_API_KEY`; ustawienia
    `DB_*` i `SERVER_CHECK_*` znikają. `WEB_PORT`, `TRUSTED_PROXIES` i `TIMEZ` zostają; `WEB_BIND` jest nowe.

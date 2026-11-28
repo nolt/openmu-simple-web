@@ -156,7 +156,7 @@
 }
 
 /* === DOWNLOAD DROPDOWN === */
-/* A single gold "Download" button reveals the targets from muConfig.downloads. */
+/* A single gold "Download" button reveals the targets of the "downloads" setting. */
 .dl-area { margin-top: 0.4rem; }
 
 .dl-gold {

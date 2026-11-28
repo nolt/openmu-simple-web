@@ -25,9 +25,11 @@ The website is multilanguage: English and Polish.
 
 Two containers from official images, nothing is built:
 
-- **nginx** serves the files of `wwwroot/` (pages' scripts, styles, pictures) and passes the rest to PHP,
-- **PHP-FPM** renders the pages and answers the page scripts; the data comes from the OpenMU website
-  API (`/api/website/...`), with a short cache, so visitors don't put load on the game server.
+- **nginx** serves the files of `wwwroot/` (styles, scripts, pictures) and passes the rest to PHP,
+- **PHP-FPM** renders the pages - with the data and in the visitor's language, so they work without
+  JavaScript too - and answers the few scripts (status refresh, forms, item tooltips); the data comes
+  from the OpenMU website API (`/api/website/...`), with a short cache, so visitors don't put load on
+  the game server.
 
 The code is mounted from this folder, so an update is `git pull` - no rebuild, no restart.
 Your own texts and settings live in `config/site.local.php`, which an update never touches.
@@ -105,11 +107,13 @@ language) is a `#` placeholder as well - put your server's invite there.
 
 ### Navigation, tab titles, own pages
 
-- `nav` - the links of the footer: `[path, translation key, text]`, in this order.
+- `nav` - the links of the footer: `[path, translation key, text]`, in this order; the text is shown
+  when the key isn't in the language files (e.g. a link to an own page).
 - `pageTitles` - tab titles of single pages, e.g. `['/' => 'MyMU - The best server']`; pages
   without one are titled "`siteName` - page".
-- An own page is a view in `app/views/pages/<name>.php` (see the existing ones) - it is served at
-  `/<name>` - plus its link in `nav`. Keep own views in a fork of your own; an update doesn't
+- An own page is a view in `app/views/pages/<name>.php` (see the existing ones; `t('key')` gives a
+  text of the language files, `e($value)` escapes a value) - it is served at `/<name>` - plus its link
+  in `nav`. Keep own views in a fork of your own; an update doesn't
   delete them, but they are part of the code, not of the config.
 - With a single language in `languages`, the language switch is hidden.
 
@@ -145,14 +149,12 @@ zone of the game server (admin panel, system configuration), the one the timetab
 
 ## Adding a new language
 
-1. **Create a translation file**
-   - Copy `wwwroot/template_lang.js` (an empty skeleton with every key) - or the already-translated
-     `wwwroot/en.js` - to your language code, e.g. `de.js` for German.
-   - Change the object key on line 2 (`window.muTranslations.xx`) to your code, e.g. `.de`.
-   - Fill in every value with your translation.
+1. **Create a translation file** - copy `app/lang/en.php` to your language code, e.g.
+   `app/lang/de.php` for German, and translate the values (they are HTML: keep tags like `<b>`,
+   write `<` as `&lt;`). A key you leave out shows the English text.
 
 2. **Add it to `languages`** in `config/site.local.php`, e.g. `'languages' => ['en', 'pl', 'de']`.
-   Every page loads the listed languages; the switch buttons follow this order.
+   The switch buttons follow this order; a code without a file in `app/lang/` is left out.
 
 3. **Home page texts (optional)** - add a `de` section to `content`. Without it the home page uses
    the texts of the default language.
@@ -161,8 +163,9 @@ zone of the game server (admin panel, system configuration), the one the timetab
    change `window.muItemTexts.pl` to `.de`, translate the values (the keys are the English texts) and
    add it to the scripts in `app/views/pages/armory.php`. Without it the tooltip stays in English.
 
-The button label is the uppercased code (e.g. `DE`); for a nicer label add an entry to the `LABELS`
-map in `wwwroot/lang.js`. To start in another language, set `defaultLanguage`.
+The button label is the uppercased code (e.g. `DE`). The visitor's choice is kept in the cookie
+`lang`; to start in another language, set `defaultLanguage`. Keep an own language file in a fork of
+your own, like an own page - an update doesn't delete it.
 
 ## Updating
 
@@ -171,8 +174,14 @@ git pull
 ```
 
 That's all: nginx and PHP read the files from this folder, so the new version is live right away.
-Run `docker compose up -d` only when `docker-compose.yaml` or `.env` changed.
-After an update, visitors may need to reload a page once (Ctrl+F5) to get the new scripts.
+Run `docker compose up -d` only when `docker-compose.yaml` or `.env` changed. The pages link the
+styles and scripts with their file time, so visitors get the new ones without reloading by hand.
+
+**Updating from a version with the texts in `wwwroot/<code>.js`:** the pages
+are rendered on the server now and the texts moved to `app/lang/<code>.php`. Run
+`docker compose up -d` once (the PHP container also reads `wwwroot/` now). An own translation moves
+to `app/lang/<code>.php` (step 1 above); `config/site.local.php` stays as it is. Visitors pick their
+language once more (it was kept in the browser, now in a cookie).
 
 ## Behind a reverse proxy (HAProxy, nginx…)
 
@@ -203,8 +212,8 @@ available on the branch `csharp` (tag `v1-csharp`). To move to this version:
 2. Save your texts: the old `wwwroot/content.js` becomes `config/site.local.php` - copy your
    welcome texts, server details, `maxResets` and download links into it (same names, PHP syntax).
 3. Stop the old site: `docker compose down`, then `git pull` (if git refuses because of your
-   changed `content.js`, `git stash` first - your old file stays in the stash). Make sure
-   `wwwroot/content.js` is gone afterwards: a file there would be served instead of your settings.
+   changed `content.js`, `git stash` first - your old file stays in the stash); the site no longer
+   reads `wwwroot/content.js`, so a leftover copy can be deleted.
    The event timetable doesn't need copying - `tools/events-timetable.sql` prints it.
 4. Write the new `.env` from `.env.example`: `OPENMU_API_URL`, `OPENMU_API_KEY`; the `DB_*` and
    `SERVER_CHECK_*` settings are gone. `WEB_PORT`, `TRUSTED_PROXIES` and `TIMEZ` stay; `WEB_BIND` is new.

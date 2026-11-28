@@ -51,6 +51,12 @@ body {
     color: var(--primary);
 }
 
+/* The buttons are links ("?lang=<code>"); they look like the text around them. */
+.lang-switch a {
+    color: inherit;
+    text-decoration: none;
+}
+
 /* === CONTAINER === */
 .container {
     background: rgba(20, 20, 20, 0.7);

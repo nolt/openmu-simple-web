@@ -1,8 +1,9 @@
+// Password change form: sends the form to /api/change-password and shows the answer in the visitor's language.
 document.getElementById('changePassForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('submitBtn'), btnText = document.getElementById('btnText'),
         btnLoader = document.getElementById('btnLoader'), msgDiv = document.getElementById('message'),
-        t = window.muTranslations[window.currentLang()];
+        t = window.t();
 
     msgDiv.style.display = 'none'; btn.disabled = true;
     btnText.style.display = 'none'; btnLoader.style.display = 'block';

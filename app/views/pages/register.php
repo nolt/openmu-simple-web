@@ -3,29 +3,29 @@
 $page = ['title' => 'Registration', 'scripts' => ['/js/register.js'],
     'footerNav' => [['/', 'navHome', 'Home'], ['/changepass', 'navChangePass', 'Change Password']]];
 ?>
-<h2 data-i18n="title">OpenMU</h2>
+<h2><?= t('title') ?></h2>
 <form id="regForm">
     <div class="form-group">
-        <label data-i18n="login">Login</label>
+        <label><?= t('login') ?></label>
         <input type="text" name="username" required minlength="3" maxlength="10" pattern="[a-zA-Z0-9]{3,10}"
-               data-i18n-placeholder="placeholderLogin">
+               placeholder="<?= e(strip_tags(t('placeholderLogin'))) ?>">
     </div>
     <div class="form-group">
-        <label data-i18n="email">Email</label>
-        <input type="email" name="email" required data-i18n-placeholder="placeholderEmail">
+        <label><?= t('email') ?></label>
+        <input type="email" name="email" required placeholder="<?= e(strip_tags(t('placeholderEmail'))) ?>">
     </div>
     <div class="form-group">
-        <label data-i18n="pass">Password</label>
+        <label><?= t('pass') ?></label>
         <input type="password" name="password" required minlength="8" maxlength="16"
-               data-i18n-placeholder="placeholderPass">
+               placeholder="<?= e(strip_tags(t('placeholderPass'))) ?>">
     </div>
     <div class="form-group">
-        <label data-i18n="confirmPass">Confirm Password</label>
+        <label><?= t('confirmPass') ?></label>
         <input type="password" name="confirmPassword" required minlength="8" maxlength="16"
-               data-i18n-placeholder="placeholderConfirmPass">
+               placeholder="<?= e(strip_tags(t('placeholderConfirmPass'))) ?>">
     </div>
     <button type="submit" id="submitBtn">
-        <span id="btnText" data-i18n="btnReg">Create Account</span>
+        <span id="btnText"><?= t('btnReg') ?></span>
         <div id="btnLoader" class="spinner-loader"></div>
     </button>
 </form>
