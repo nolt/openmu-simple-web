@@ -32,6 +32,8 @@ services:
     volumes:
       - ./app:/app/app:ro
       - ./config:/app/config:ro
+      # Read only for the file times: the pages link the static files with "?v=<file time>".
+      - ./wwwroot:/app/wwwroot:ro
       - ./docker/php-fpm.conf:/usr/local/etc/php-fpm.d/zz-docker.conf:ro
       - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-openmu-web.ini:ro
       - php-socket:/run/php-fpm

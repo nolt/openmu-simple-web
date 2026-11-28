@@ -17,6 +17,13 @@ use SimpleWeb\Config;
 $site = Config::site();
 $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
+// Link of a file in wwwroot/ with its file time, so browsers load a changed file after an update
+// instead of an old copy from their cache (nginx lets them keep versioned links for good).
+$asset = static function (string $path): string {
+    $time = @filemtime(dirname(__DIR__, 2) . '/wwwroot' . $path);
+    return $time === false ? $path : $path . '?v=' . $time;
+};
+
 // Only plain language codes become script names (e.g. "pl", "pt-BR").
 $languages = array_values(array_filter((array)($site['languages'] ?? ['en']),
     static fn ($code): bool => is_string($code) && preg_match('/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/', $code) === 1));
@@ -47,14 +54,14 @@ if (isset($page['footerNav'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $e($title) ?></title>
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="<?= $e($asset('/style.css')) ?>">
 <?php foreach ($languages as $language): ?>
-    <script src="/<?= $e($language) ?>.js"></script>
+    <script src="<?= $e($asset('/' . $language . '.js')) ?>"></script>
 <?php endforeach; ?>
     <script src="/content.js"></script>
-    <script src="/lang.js" data-default="<?= $e($defaultLanguage) ?>"></script>
+    <script src="<?= $e($asset('/lang.js')) ?>" data-default="<?= $e($defaultLanguage) ?>"></script>
 <?php foreach ($page['styles'] ?? [] as $style): ?>
-    <link rel="stylesheet" href="<?= $e($style) ?>">
+    <link rel="stylesheet" href="<?= $e($asset($style)) ?>">
 <?php endforeach; ?>
 </head>
 
@@ -85,7 +92,7 @@ if (isset($page['footerNav'])) {
 <?= $page['bodyEnd'] ?? '' ?>
 
 <?php foreach ($page['scripts'] ?? [] as $script): ?>
-    <script src="<?= $e($script) ?>"></script>
+    <script src="<?= $e($asset($script)) ?>"></script>
 <?php endforeach; ?>
 </body>
 
